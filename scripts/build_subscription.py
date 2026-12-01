@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Build and actively test VLESS + REALITY nodes against real app endpoints."""
+"""Build and actively test multi-protocol Shadowrocket nodes."""
 from __future__ import annotations
 
 import base64
+import urllib.parse
 import json
 import os
 import re
@@ -20,13 +21,11 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 SOURCES = {
     "au1rxx": "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/v2ray-base64.txt",
-    "morpheus_vless": "https://raw.githubusercontent.com/morpheusadam/v2ray-config/main/subs/bundles/vless.txt",
-    "morpheus_reality": "https://raw.githubusercontent.com/morpheusadam/v2ray-config/main/subs/bundles/reality.txt",
-}
+    }
 OUTPUT = Path("public/nexus-clean.txt")
 STATUS = Path("public/status.json")
-MAX_OUTPUT = 20
-MAX_CANDIDATES = 300
+MAX_OUTPUT = 60
+MAX_CANDIDATES = 600
 MAX_WORKERS = 10
 MIN_HEALTHY = 1
 SING_BOX = os.environ.get("SING_BOX", "sing-box")
@@ -61,63 +60,112 @@ def decode_feed(raw: bytes) -> str:
     return text
 
 def parse_node(uri: str) -> dict | None:
+    """Parse common Shadowrocket share links into sing-box test outbounds."""
     try:
         parsed = urlsplit(uri)
-        if parsed.scheme.lower() != "vless" or not parsed.hostname or not parsed.port:
+        scheme = parsed.scheme.lower()
+        if scheme == "vmess":
+            token = uri.split("://",1)[1].split("#",1)[0]
+            raw = base64.urlsafe_b64decode(token + "=" * (-len(token)%4))
+            obj = json.loads(raw.decode("utf-8"))
+            host = obj.get("add", "")
+            port = int(obj.get("port", 0))
+        else:
+            host = parsed.hostname
+            port = parsed.port
+        if not host or not port:
             return None
-        uuid = unquote(parsed.username or "")
-        params = parse_qs(parsed.query)
+        q = parse_qs(parsed.query)
         def get(*keys: str, default: str = "") -> str:
             for key in keys:
-                values = params.get(key)
-                if values and values[0]:
-                    return unquote(values[0])
+                vals = q.get(key)
+                if vals and vals[0] != "":
+                    return unquote(vals[0])
             return default
-
-        if not uuid or get("security").lower() != "reality":
+        name = unquote(parsed.fragment)[:80]
+        outbound: dict = {"tag": "proxy", "server": host, "server_port": port}
+        if scheme == "vless":
+            uid = unquote(parsed.username or "")
+            if not uid: return None
+            outbound.update(type="vless", uuid=uid)
+            security = get("security", default="none").lower()
+            if security in ("tls", "reality"):
+                tls = {"enabled": True, "server_name": get("sni", "serverName", default=host)}
+                fp = get("fp", default="chrome").lower()
+                if fp in {"chrome", "firefox", "safari", "edge", "random"}:
+                    tls["utls"] = {"enabled": True, "fingerprint": fp}
+                if security == "reality":
+                    pbk, sid = get("pbk", "publickey"), get("sid", "shortid")
+                    if not pbk or sid == "": return None
+                    tls["reality"] = {"enabled": True, "public_key": pbk, "short_id": sid}
+                if get("allowInsecure") == "1": tls["insecure"] = True
+                outbound["tls"] = tls
+            elif security not in ("none", ""):
+                return None
+            flow = get("flow").lower()
+            if flow:
+                if flow != "xtls-rprx-vision" or get("type", default="tcp") != "tcp": return None
+                outbound["flow"] = flow
+            net = get("type", default="tcp").lower()
+            if net == "ws":
+                outbound["transport"] = {"type":"ws", "path":get("path", default="/"), "headers":({"Host":get("host")} if get("host") else {})}
+            elif net == "grpc":
+                outbound["transport"] = {"type":"grpc", "service_name":get("serviceName", "service_name")}
+            elif net not in ("tcp", "raw", ""):
+                return None
+        elif scheme == "vmess":
+            outbound.update(type="vmess", uuid=obj.get("id", ""), security=obj.get("scy", obj.get("security", "auto")), alter_id=int(obj.get("aid",0) or 0))
+            if not outbound["uuid"]: return None
+            tlsmode = str(obj.get("tls", "")).lower()
+            if tlsmode in ("tls", "true", "1"):
+                tls={"enabled":True,"server_name":obj.get("sni") or obj.get("host") or host}
+                fp=obj.get("fp")
+                if fp: tls["utls"]={"enabled":True,"fingerprint":fp}
+                outbound["tls"]=tls
+            net=str(obj.get("net", "tcp")).lower()
+            if net == "ws":
+                headers={"Host":obj.get("host")} if obj.get("host") else {}
+                outbound["transport"]={"type":"ws","path":obj.get("path") or "/","headers":headers}
+            elif net == "grpc": outbound["transport"]={"type":"grpc","service_name":obj.get("path","")}
+            elif net not in ("tcp", "http", "h2", ""):
+                return None
+        elif scheme in ("hy2", "hysteria2"):
+            password=unquote(parsed.username or "")
+            if not password: return None
+            outbound.update(type="hysteria2", password=password)
+            tls={"enabled":True,"server_name":get("sni",default=host)}
+            if get("insecure") in ("1","true"): tls["insecure"]=True
+            alpn=get("alpn")
+            if alpn: tls["alpn"]=[x for x in alpn.split(",") if x]
+            outbound["tls"]=tls
+            obfs=get("obfs")
+            if obfs: outbound["obfs"]={"type":obfs,"password":get("obfs-password", "obfs_password")}
+        elif scheme == "trojan":
+            password=unquote(parsed.username or "")
+            if not password: return None
+            outbound.update(type="trojan", password=password, tls={"enabled":True,"server_name":get("sni", "peer", default=host)})
+            if get("allowInsecure") == "1": outbound["tls"]["insecure"]=True
+            net=get("type",default="tcp").lower()
+            if net == "ws": outbound["transport"]={"type":"ws","path":get("path",default="/"),"headers":({"Host":get("host")} if get("host") else {})}
+            elif net == "grpc": outbound["transport"]={"type":"grpc","service_name":get("serviceName")}
+            elif net not in ("tcp", ""):
+                return None
+        elif scheme == "ss":
+            userinfo=parsed.netloc.rsplit("@",1)[0]
+            if ":" in userinfo:
+                decoded=unquote(userinfo)
+            else:
+                decoded=base64.urlsafe_b64decode(userinfo + "=" * (-len(userinfo)%4)).decode("utf-8")
+            if ":" not in decoded: return None
+            method,password=decoded.split(":",1)
+            if not method or not password: return None
+            outbound.update(type="shadowsocks", method=method, password=password)
+            plugin=get("plugin")
+            if plugin: return None
+        else:
             return None
-        public_key = get("pbk", "publickey")
-        if not public_key:
-            return None
-        network = get("type", default="tcp").lower()
-        # Keep only the conservative VLESS/REALITY profile that Shadowrocket
-        # handles consistently. Do not publish raw aliases, WS/gRPC variants,
-        # unknown uTLS fingerprints, or unsupported flow modes.
-        if network != "tcp":
-            return None
-        sni = get("sni", default=parsed.hostname)
-        fingerprint = get("fp", default="chrome").lower()
-        if fingerprint not in {"chrome", "firefox", "safari", "edge"}:
-            return None
-        short_id = get("sid", "shortid")
-        flow = get("flow").lower()
-        if flow not in ("", "xtls-rprx-vision"):
-            return None
-        if not sni or not short_id:
-            return None
-        if get("encryption", default="none").lower() != "none":
-            return None
-        outbound = {
-            "type": "vless",
-            "tag": "proxy",
-            "server": parsed.hostname,
-            "server_port": parsed.port,
-            "uuid": uuid,
-            "tls": {
-                "enabled": True,
-                "server_name": sni,
-                "utls": {"enabled": True, "fingerprint": fingerprint},
-                "reality": {
-                    "enabled": True,
-                    "public_key": public_key,
-                    "short_id": short_id,
-                },
-            },
-        }
-        if flow:
-            outbound["flow"] = flow
-        return {"outbound": outbound, "host": parsed.hostname, "port": parsed.port}
-    except (ValueError, TypeError):
+        return {"outbound": outbound, "host": host, "port": port, "protocol": outbound["type"], "name": name}
+    except (ValueError, TypeError, KeyError, UnicodeDecodeError, json.JSONDecodeError):
         return None
 
 def reserve_port() -> int:
@@ -230,12 +278,10 @@ def main() -> int:
             lines = []
             for line in decoded.splitlines():
                 uri = line.strip().strip('"').strip("'")
-                if uri.startswith("ss://") and "security=reality" in uri.lower() and re.search(r"[?&]pbk=[^&]+", uri, re.I):
-                    uri = "vless://" + uri[len("ss://"):]
-                if uri.startswith("vless://"):
+                if uri.split("://", 1)[0].lower() in {"vless", "vmess", "hy2", "hysteria2", "ss", "trojan"}:
                     lines.append(uri)
             feeds[source_name] = lines
-            print(f"Source {source_name}: {len(lines)} VLESS/REALITY candidates")
+            print(f"Source {source_name}: {len(lines)} supported-protocol links")
         except Exception as exc:
             source_errors[source_name] = type(exc).__name__ + ": " + str(exc)[:180]
             print(f"Source {source_name}: unavailable ({source_errors[source_name]})")
@@ -266,7 +312,7 @@ def main() -> int:
         if len(candidates) >= MAX_CANDIDATES:
             break
 
-    print(f"Candidates: {len(candidates)}; checking Telegram, YouTube, Instagram/TikTok over HTTPS.")
+    print(f"Candidates: {len(candidates)}; checking Telegram, YouTube, Instagram/TikTok over HTTPS across VLESS, VMess, Hysteria2, Shadowsocks and Trojan.")
     healthy: list[tuple[float, str, str, int, dict]] = []
     service_passes = {key: 0 for key in SERVICE_TARGETS}
     results: dict[int, dict | None] = {}
@@ -291,7 +337,7 @@ def main() -> int:
             times = result["service_times"]
             for service in times:
                 service_passes[service] += 1
-            healthy.append((result["score_ms"], uri, node["host"], node["port"], times))
+            healthy.append((result["score_ms"], uri, node["host"], node["port"], {**times, "protocol": node.get("protocol", "unknown")}))
             summary = ", ".join(f"{key} {value:.0f}ms" for key, value in times.items())
             print(f"[{index}/{len(candidates)}] PASS {node['host']}:{node['port']} ? {summary}")
         else:
@@ -324,9 +370,10 @@ def main() -> int:
         "project": "NEXUS CLEAN",
         "updated_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "source_candidates": len(candidates),
-        "sources": {name: {"fetched_vless_lines": len(feeds.get(name, [])),
+        "sources": {name: {"fetched_supported_links": len(feeds.get(name, [])),
                            "unique_valid_candidates": source_candidate_counts.get(name, 0)}
                     for name in SOURCES},
+        "protocol_counts": {proto: sum(1 for item in selected_items if item[4].get("protocol") == proto) for proto in ("vless", "vmess", "hysteria2", "shadowsocks", "trojan")},
         "source_errors": source_errors,
         "nodes_passed_all_app_checks": len(healthy),
         "published_unique_nodes": len(selected_items),
@@ -336,7 +383,7 @@ def main() -> int:
         "note": "Only HTTP 2xx/3xx responses count. Latency is measured from GitHub Actions, not the subscriber device; iPhone connectivity must still be verified in Shadowrocket.",
         "client_validation_required": True,
         "probe_workers": MAX_WORKERS,
-        "probe_method": "parallel sing-box tunnel plus successful HTTPS 2xx/3xx checks for Telegram, YouTube and Instagram/TikTok",
+        "probe_method": "parallel sing-box tunnel plus successful HTTPS 2xx/3xx checks for Telegram, YouTube and Instagram/TikTok across supported share-link protocols",
     }
     STATUS.write_text(json.dumps(status, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Published {len(selected_items)} unique app-tested nodes; median probe {median(scores):.0f} ms.")
