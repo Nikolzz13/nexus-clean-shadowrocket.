@@ -1,15 +1,30 @@
 {
   "project": "NEXUS CLEAN",
-  "updated_at_utc": "2026-12-01T16:45:58+00:00",
-  "source_candidates": 116,
-  "nodes_passed_all_app_checks": 104,
+  "updated_at_utc": "2026-12-01T17:06:56+00:00",
+  "source_candidates": 300,
+  "sources": {
+    "au1rxx": {
+      "fetched_vless_lines": 1126,
+      "unique_valid_candidates": 47
+    },
+    "morpheus_vless": {
+      "fetched_vless_lines": 35860,
+      "unique_valid_candidates": 0
+    },
+    "morpheus_reality": {
+      "fetched_vless_lines": 11714,
+      "unique_valid_candidates": 253
+    }
+  },
+  "source_errors": {},
+  "nodes_passed_all_app_checks": 113,
   "published_unique_nodes": 20,
   "service_pass_counts": {
-    "telegram": 104,
-    "youtube": 104,
-    "social": 104
+    "telegram": 113,
+    "youtube": 113,
+    "social": 113
   },
-  "median_app_probe_ms_from_github_runner": 260,
+  "median_app_probe_ms_from_github_runner": 258,
   "checks": [
     "Telegram",
     "YouTube",
