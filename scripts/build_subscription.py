@@ -113,6 +113,8 @@ def parse_node(uri: str) -> dict | None:
                 outbound["transport"] = {"type":"ws", "path":get("path", default="/"), "headers":({"Host":get("host")} if get("host") else {})}
             elif net == "grpc":
                 outbound["transport"] = {"type":"grpc", "service_name":get("serviceName", "service_name")}
+            elif net == "httpupgrade":
+                outbound["transport"] = {"type":"httpupgrade", "path":get("path", default="/"), "host":get("host")}
             elif net not in ("tcp", "raw", ""):
                 return None
         elif scheme == "vmess":
@@ -129,6 +131,8 @@ def parse_node(uri: str) -> dict | None:
                 headers={"Host":obj.get("host")} if obj.get("host") else {}
                 outbound["transport"]={"type":"ws","path":obj.get("path") or "/","headers":headers}
             elif net == "grpc": outbound["transport"]={"type":"grpc","service_name":obj.get("path","")}
+            elif net == "httpupgrade":
+                outbound["transport"]={"type":"httpupgrade","path":obj.get("path") or "/","host":obj.get("host") or ""}
             elif net not in ("tcp", "http", "h2", ""):
                 return None
         elif scheme in ("hy2", "hysteria2"):
@@ -339,7 +343,7 @@ def main() -> int:
             times = result["service_times"]
             for service in times:
                 service_passes[service] += 1
-            healthy.append((result["score_ms"], uri, node["host"], node["port"], {**times, "protocol": node.get("protocol", "unknown"), "name": node.get("name", "")}))
+            healthy.append((result["score_ms"], uri, node["host"], node["port"], {**times, "protocol": node.get("protocol", "unknown"), "name": node.get("name", ""), "transport": node.get("outbound", {}).get("transport", {}).get("type", "tcp")}))
             summary = ", ".join(f"{key} {value:.0f}ms" for key, value in times.items())
             print(f"[{index}/{len(candidates)}] PASS {node['host']}:{node['port']} ? {summary}")
         else:
@@ -347,7 +351,13 @@ def main() -> int:
 
     # Rank by measured runner latency, while preferring protocol diversity and
     # distinct endpoints so one provider/protocol does not occupy every slot.
-    healthy.sort(key=lambda item: item[0])
+    # Prefer HTTPUpgrade transports: subscriber has confirmed this transport
+    # works on mobile networks with another VLESS subscription. This is a
+    # preference, not a claim that every such node works on every ISP.
+    healthy.sort(key=lambda item: (
+        0 if item[4].get("transport") == "httpupgrade" else 1,
+        item[0],
+    ))
     selected_items = []
     used_endpoints: set[tuple[str, int]] = set()
     used_protocols: set[str] = set()
@@ -395,14 +405,14 @@ def main() -> int:
         "source_errors": source_errors,
         "nodes_passed_all_app_checks": len(healthy),
         "published_unique_nodes": len(selected_items),
-        "selection_policy": "up to four nodes; fastest passing candidates are selected with protocol diversity and distinct endpoints where available",
+        "selection_policy": "up to four nodes; prefer HTTPUpgrade candidates, then fastest passing candidates with protocol diversity and distinct endpoints where available",
         "service_pass_counts": service_passes,
         "median_app_probe_ms_from_github_runner": round(median(scores)),
         "checks": ["Telegram", "YouTube", "Instagram or TikTok"],
         "note": "Only HTTP 2xx/3xx responses count. Latency is measured from GitHub Actions, not the subscriber device; iPhone connectivity must still be verified in Shadowrocket.",
         "client_validation_required": True,
         "probe_workers": MAX_WORKERS,
-        "probe_method": "parallel sing-box tunnel plus successful HTTPS 2xx/3xx checks for Telegram, YouTube and Instagram/TikTok across supported share-link protocols",
+        "probe_method": "parallel sing-box tunnel plus successful HTTPS 2xx/3xx checks for Telegram, YouTube and Instagram/TikTok across supported share-link protocols and transports including HTTPUpgrade",
     }
     STATUS.write_text(json.dumps(status, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Published {len(selected_items)} unique app-tested nodes; median probe {median(scores):.0f} ms.")
