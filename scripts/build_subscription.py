@@ -18,11 +18,15 @@ from statistics import median
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from urllib.parse import parse_qs, unquote, urlsplit
 
-SOURCE = "https://github.com/Au1rxx/free-vpn-subscriptions/raw/main/output/v2ray-base64.txt"
+SOURCES = {
+    "au1rxx": "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/v2ray-base64.txt",
+    "morpheus_vless": "https://raw.githubusercontent.com/morpheusadam/v2ray-config/main/subs/bundles/vless.txt",
+    "morpheus_reality": "https://raw.githubusercontent.com/morpheusadam/v2ray-config/main/subs/bundles/reality.txt",
+}
 OUTPUT = Path("public/nexus-clean.txt")
 STATUS = Path("public/status.json")
 MAX_OUTPUT = 20
-MAX_CANDIDATES = 120
+MAX_CANDIDATES = 300
 MAX_WORKERS = 10
 MIN_HEALTHY = 1
 SING_BOX = os.environ.get("SING_BOX", "sing-box")
@@ -215,16 +219,40 @@ def main() -> int:
                       stderr=subprocess.DEVNULL).returncode != 0:
         print("sing-box is not installed.", file=sys.stderr)
         return 2
-    request = urllib.request.Request(SOURCE, headers={"User-Agent": "NEXUS-CLEAN/2.2"})
-    with urllib.request.urlopen(request, timeout=45) as response:
-        feed = decode_feed(response.read())
+    feeds: dict[str, list[str]] = {}
+    source_errors: dict[str, str] = {}
+    for source_name, source_url in SOURCES.items():
+        try:
+            request = urllib.request.Request(source_url, headers={"User-Agent": "NEXUS-CLEAN/3.0"})
+            with urllib.request.urlopen(request, timeout=60) as response:
+                raw = response.read()
+            decoded = decode_feed(raw)
+            lines = []
+            for line in decoded.splitlines():
+                uri = line.strip().strip('"').strip("'")
+                if uri.startswith("ss://") and "security=reality" in uri.lower() and re.search(r"[?&]pbk=[^&]+", uri, re.I):
+                    uri = "vless://" + uri[len("ss://"):]
+                if uri.startswith("vless://"):
+                    lines.append(uri)
+            feeds[source_name] = lines
+            print(f"Source {source_name}: {len(lines)} VLESS/REALITY candidates")
+        except Exception as exc:
+            source_errors[source_name] = type(exc).__name__ + ": " + str(exc)[:180]
+            print(f"Source {source_name}: unavailable ({source_errors[source_name]})")
+
+    merged: list[tuple[str, str]] = []
+    max_len = max((len(items) for items in feeds.values()), default=0)
+    for index in range(max_len):
+        for source_name, items in feeds.items():
+            if index < len(items):
+                merged.append((source_name, items[index]))
 
     seen: set[str] = set()
     seen_endpoints: set[tuple[str, int]] = set()
     candidates: list[tuple[str, dict]] = []
-    for line in feed.splitlines():
-        uri = line.strip().strip('"').strip("'")
-        if not uri.startswith("vless://") or uri in seen:
+    source_candidate_counts = {name: 0 for name in SOURCES}
+    for source_name, uri in merged:
+        if uri in seen:
             continue
         seen.add(uri)
         node = parse_node(uri)
@@ -234,6 +262,7 @@ def main() -> int:
                 continue
             seen_endpoints.add(endpoint)
             candidates.append((uri, node))
+            source_candidate_counts[source_name] += 1
         if len(candidates) >= MAX_CANDIDATES:
             break
 
@@ -295,6 +324,10 @@ def main() -> int:
         "project": "NEXUS CLEAN",
         "updated_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "source_candidates": len(candidates),
+        "sources": {name: {"fetched_vless_lines": len(feeds.get(name, [])),
+                           "unique_valid_candidates": source_candidate_counts.get(name, 0)}
+                    for name in SOURCES},
+        "source_errors": source_errors,
         "nodes_passed_all_app_checks": len(healthy),
         "published_unique_nodes": len(selected_items),
         "service_pass_counts": service_passes,
