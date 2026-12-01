@@ -1,6 +1,11 @@
 name: Refresh NEXUS CLEAN subscription
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/**"
+      - ".github/workflows/refresh.yml"
   schedule:
     - cron: "17 * * * *"
   workflow_dispatch:
@@ -15,22 +20,40 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Build compact Reality subscription
+
+      - name: Install sing-box
+        shell: bash
+        run: |
+          set -euo pipefail
+          RELEASE_JSON="$(curl -fsSL https://api.github.com/repos/SagerNet/sing-box/releases/latest)"
+          DOWNLOAD_URL="$(python -c 'import json,sys; d=json.load(sys.stdin); print(next(a["browser_download_url"] for a in d["assets"] if a["name"].endswith("-linux-amd64.tar.gz") and "-glibc" not in a["name"] and "-musl" not in a["name"]))' <<< "$RELEASE_JSON")"
+          curl -fsSL "$DOWNLOAD_URL" -o /tmp/sing-box.tar.gz
+          mkdir -p /tmp/sing-box
+          tar -xzf /tmp/sing-box.tar.gz -C /tmp/sing-box
+          SING_BOX_BIN="$(find /tmp/sing-box -type f -name sing-box -perm -u+x | head -n 1)"
+          test -n "$SING_BOX_BIN"
+          sudo install "$SING_BOX_BIN" /usr/local/bin/sing-box
+          sing-box version
+
+      - name: Build and actively test Reality nodes
         run: python scripts/build_subscription.py
+
       - name: Commit updated subscription
         run: |
           if [[ -n "$(git status --porcelain public/nexus-clean.txt)" ]]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add public/nexus-clean.txt
-            git commit -m "Update NEXUS CLEAN subscription"
+            git commit -m "Update tested NEXUS CLEAN subscription"
             git push
           else
             echo "Subscription unchanged."
