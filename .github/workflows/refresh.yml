@@ -1,4 +1,4 @@
-﻿name: Refresh NEXUS CLEAN subscription
+name: Refresh NEXUS CLEAN subscription
 
 on:
   push:
@@ -44,7 +44,7 @@ jobs:
           sudo install "$SING_BOX_BIN" /usr/local/bin/sing-box
           sing-box version
 
-      - name: Build and actively test Reality nodes
+      - name: Discover, test and publish best two multi-protocol nodes
         run: python scripts/build_subscription.py
 
       - name: Commit updated subscription and status
