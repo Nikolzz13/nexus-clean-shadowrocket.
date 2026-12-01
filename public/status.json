@@ -1,30 +1,40 @@
 {
   "project": "NEXUS CLEAN",
-  "updated_at_utc": "2026-12-01T18:16:22+00:00",
+  "updated_at_utc": "2026-12-01T18:30:44+00:00",
   "source_candidates": 600,
   "sources": {
     "au1rxx": {
       "fetched_supported_links": 1898,
-      "unique_valid_candidates": 600
+      "unique_valid_candidates": 610
     }
   },
   "protocol_counts": {
-    "vless": 1,
-    "vmess": 1,
-    "hysteria2": 1,
+    "vless": 0,
+    "vmess": 0,
+    "hysteria2": 3,
     "shadowsocks": 1,
     "trojan": 0
   },
   "source_errors": {},
-  "nodes_passed_all_app_checks": 493,
-  "published_unique_nodes": 4,
-  "selection_policy": "up to four nodes; prefer HTTPUpgrade candidates, then fastest passing candidates with protocol diversity and distinct endpoints where available",
-  "service_pass_counts": {
-    "telegram": 493,
-    "youtube": 493,
-    "social": 493
+  "candidate_transport_counts": {
+    "ws": 79,
+    "tcp": 483,
+    "grpc": 38
   },
-  "median_app_probe_ms_from_github_runner": 106,
+  "passed_transport_counts": {
+    "grpc": 19,
+    "tcp": 415,
+    "ws": 61
+  },
+  "nodes_passed_all_app_checks": 495,
+  "published_unique_nodes": 4,
+  "selection_policy": "up to four nodes; prefer live-tested VLESS HTTPUpgrade endpoints, then fastest passing distinct endpoints",
+  "service_pass_counts": {
+    "telegram": 495,
+    "youtube": 495,
+    "social": 495
+  },
+  "median_app_probe_ms_from_github_runner": 93,
   "checks": [
     "Telegram",
     "YouTube",
