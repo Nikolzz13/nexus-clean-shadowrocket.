@@ -29,8 +29,10 @@ SOURCES = {
 OUTPUT = Path("public/nexus-clean.txt")
 STATUS = Path("public/status.json")
 MAX_OUTPUT = 4
-MAX_CANDIDATES = 3000
-MAX_WORKERS = 10
+MAX_CANDIDATES = 2500
+MAX_DEEP_TESTS = 120
+QUICK_WORKERS = 60
+MAX_WORKERS = 12
 MIN_HEALTHY = 1
 
 # Do not pin old nodes: a node working on one Wi-Fi may be unreachable on other networks.
@@ -206,6 +208,16 @@ def probe_url(url: str, port: int) -> float | None:
         pass
     return None
 
+def quick_reachability(node: dict) -> bool:
+    """Cheap first-stage filter: TCP handshake only; UDP-based Hysteria2 is deferred."""
+    if node.get("protocol") == "hysteria2":
+        return True
+    try:
+        with socket.create_connection((node["host"], node["port"]), timeout=1.2):
+            return True
+    except OSError:
+        return False
+
 def probe_node(node: dict) -> dict | None:
     local_port = reserve_port()
     config = {
@@ -332,14 +344,36 @@ def main() -> int:
         transport = node.get("outbound", {}).get("transport", {}).get("type", "tcp")
         transport_candidate_counts[transport] = transport_candidate_counts.get(transport, 0) + 1
 
-    print(f"Candidates: {len(candidates)}; transport distribution: {transport_candidate_counts}; checking Telegram, YouTube, Instagram/TikTok over HTTPS.")
+    print(f"Stage 1: quick TCP reachability filter for {len(candidates)} candidates.")
+    reachable: list[tuple[str, dict]] = []
+    with ThreadPoolExecutor(max_workers=QUICK_WORKERS) as pool:
+        futures = {pool.submit(quick_reachability, node): (uri, node)
+                   for uri, node in candidates}
+        checked = 0
+        for future in as_completed(futures):
+            uri, node = futures[future]
+            try:
+                if future.result():
+                    reachable.append((uri, node))
+            except Exception:
+                pass
+            checked += 1
+            if checked % 100 == 0 or checked == len(candidates):
+                print(f"Quick filter: {checked}/{len(candidates)}; reachable {len(reachable)}")
+    # Hysteria2 is UDP-based, so a TCP handshake is not a valid filter for it.
+    # Keep a bounded sample for the full sing-box test and prioritize VLESS HTTPUpgrade.
+    reachable.sort(key=lambda item: (
+        0 if item[1].get("protocol") == "vless" and item[1].get("outbound", {}).get("transport", {}).get("type") == "httpupgrade" else 1,
+        0 if item[1].get("protocol") == "hysteria2" else 1,
+    ))
+    candidates_to_probe = reachable[:MAX_DEEP_TESTS]
+    print(f"Stage 2: full app checks on {len(candidates_to_probe)} quick-filtered candidates.")
     healthy: list[tuple[float, str, str, int, dict]] = []
     service_passes = {key: 0 for key in SERVICE_TARGETS}
     results: dict[int, dict | None] = {}
-    # Parallel probing reduces refresh time without flooding free endpoints.
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
         futures = {pool.submit(probe_node, node): index
-                   for index, (_uri, node) in enumerate(candidates)}
+                   for index, (_uri, node) in enumerate(candidates_to_probe)}
         completed = 0
         for future in as_completed(futures):
             index = futures[future]
@@ -348,10 +382,10 @@ def main() -> int:
             except Exception:
                 results[index] = None
             completed += 1
-            if completed % 10 == 0 or completed == len(candidates):
-                print(f"Probe progress: {completed}/{len(candidates)}")
+            if completed % 10 == 0 or completed == len(candidates_to_probe):
+                print(f"Full app checks: {completed}/{len(candidates_to_probe)}")
 
-    for index, (uri, node) in enumerate(candidates, 1):
+    for index, (uri, node) in enumerate(candidates_to_probe, 1):
         result = results.get(index - 1)
         if result is not None:
             times = result["service_times"]
@@ -400,6 +434,8 @@ def main() -> int:
         "project": "NEXUS CLEAN",
         "updated_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "source_candidates": len(candidates),
+        "quick_reachable_candidates": len(reachable),
+        "full_app_test_candidates": len(candidates_to_probe),
         "sources": {name: {"fetched_supported_links": len(feeds.get(name, [])),
                            "unique_valid_candidates": source_candidate_counts.get(name, 0)}
                     for name in SOURCES},
@@ -416,7 +452,8 @@ def main() -> int:
         "note": "Only HTTP 2xx/3xx responses count. Latency is measured from GitHub Actions, not the subscriber device; iPhone connectivity must still be verified in Shadowrocket.",
         "client_validation_required": True,
         "probe_workers": MAX_WORKERS,
-        "probe_method": "parallel sing-box tunnel plus successful HTTPS 2xx/3xx checks for Telegram, YouTube and Instagram/TikTok across supported share-link protocols and transports including HTTPUpgrade",
+        "quick_filter_workers": QUICK_WORKERS,
+        "probe_method": "stage 1 TCP reachability filter (UDP Hysteria2 deferred), then stage 2 parallel sing-box tunnels and HTTPS 2xx/3xx checks for Telegram, YouTube and Instagram/TikTok",
     }
     STATUS.write_text(json.dumps(status, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Published {len(selected_items)} unique app-tested nodes; median probe {median(scores):.0f} ms.")
