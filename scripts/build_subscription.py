@@ -28,6 +28,12 @@ MAX_OUTPUT = 60
 MAX_CANDIDATES = 600
 MAX_WORKERS = 10
 MIN_HEALTHY = 1
+
+# Only nodes explicitly confirmed working by the subscriber in Shadowrocket.
+CONFIRMED_WORKING_NAMES = {
+    "shadowsocks-1827146549",
+    "shadowsocks-1827146815",
+}
 SING_BOX = os.environ.get("SING_BOX", "sing-box")
 
 # Test actual service domains through the proxy. DNS is resolved by the proxy
@@ -303,6 +309,8 @@ def main() -> int:
         seen.add(uri)
         node = parse_node(uri)
         if node:
+            if node.get("name") not in CONFIRMED_WORKING_NAMES:
+                continue
             endpoint = (node["host"].lower(), node["port"])
             if endpoint in seen_endpoints:
                 continue
