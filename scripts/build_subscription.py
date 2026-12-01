@@ -12,13 +12,16 @@ import sys
 import tempfile
 import time
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
 SOURCE = "https://github.com/Au1rxx/free-vpn-subscriptions/raw/main/output/v2ray-base64.txt"
 OUTPUT = Path("public/nexus-clean.txt")
+STATUS = Path("public/status.json")
 MAX_OUTPUT = 20
 MAX_CANDIDATES = 40
+MIN_HEALTHY = 3
 SING_BOX = os.environ.get("SING_BOX", "sing-box")
 PROBE_URLS = (
     "https://www.gstatic.com/generate_204",
@@ -84,7 +87,12 @@ def parse_node(uri: str) -> dict | None:
         }
         if flow:
             outbound["flow"] = flow
-        return {"outbound": outbound, "host": parsed.hostname, "name": unquote(parsed.fragment or "")}
+        return {
+            "outbound": outbound,
+            "host": parsed.hostname,
+            "port": parsed.port,
+            "name": unquote(parsed.fragment or ""),
+        }
     except (ValueError, TypeError):
         return None
 
@@ -166,7 +174,7 @@ def main() -> int:
                       stderr=subprocess.DEVNULL).returncode != 0:
         print("sing-box is not installed.", file=sys.stderr)
         return 2
-    request = urllib.request.Request(SOURCE, headers={"User-Agent": "NEXUS-CLEAN/2.0"})
+    request = urllib.request.Request(SOURCE, headers={"User-Agent": "NEXUS-CLEAN/2.1"})
     with urllib.request.urlopen(request, timeout=45) as response:
         feed = decode_feed(response.read())
 
@@ -184,29 +192,57 @@ def main() -> int:
             break
 
     print(f"Candidates: {len(candidates)}; active checks: sing-box + HTTPS CONNECT.")
-    healthy: list[tuple[float, str, str]] = []
+    healthy: list[tuple[float, str, str, int]] = []
     for index, (uri, node) in enumerate(candidates, 1):
         latency = probe_node(node)
         if latency is not None:
-            healthy.append((latency, uri, node["host"]))
-            print(f"[{index}/{len(candidates)}] OK {node['host']} — {latency:.0f} ms")
+            healthy.append((latency, uri, node["host"], node["port"]))
+            print(f"[{index}/{len(candidates)}] OK {node['host']}:{node['port']} — {latency:.0f} ms")
         else:
-            print(f"[{index}/{len(candidates)}] FAIL {node['host']}")
-        if len(healthy) >= MAX_OUTPUT:
-            # Still test remaining candidates so the best latency-ranked 20 can be selected.
-            continue
-
-    if not healthy:
-        print("No nodes passed live checks; preserving previous subscription.")
-        return 0
+            print(f"[{index}/{len(candidates)}] FAIL {node['host']}:{node['port']}")
 
     healthy.sort(key=lambda item: item[0])
-    selected = [item[1] for item in healthy[:MAX_OUTPUT]]
+    # Keep only the fastest configuration for each unique endpoint (host:port).
+    selected_items = []
+    used_endpoints: set[tuple[str, int]] = set()
+    for item in healthy:
+        endpoint = (item[2].lower(), item[3])
+        if endpoint in used_endpoints:
+            continue
+        used_endpoints.add(endpoint)
+        selected_items.append(item)
+        if len(selected_items) >= MAX_OUTPUT:
+            break
+
+    if len(selected_items) < MIN_HEALTHY:
+        print(f"Only {len(selected_items)} unique healthy endpoints; preserving previous subscription.")
+        return 0
+
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    encoded = base64.b64encode(("\n".join(selected) + "\n").encode()).decode() + "\n"
+    encoded = base64.b64encode(
+        ("\n".join(item[1] for item in selected_items) + "\n").encode()
+    ).decode() + "\n"
     OUTPUT.write_text(encoded, encoding="ascii")
-    print(f"Published {len(selected)} live nodes; latency range "
-          f"{healthy[0][0]:.0f}-{healthy[min(len(healthy), MAX_OUTPUT)-1][0]:.0f} ms.")
+
+    latencies = [item[0] for item in selected_items]
+    status = {
+        "project": "NEXUS CLEAN",
+        "updated_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "source_candidates": len(candidates),
+        "https_passed": len(healthy),
+        "unique_endpoints": len(used_endpoints),
+        "published_nodes": len(selected_items),
+        "latency_ms_from_github_runner": {
+            "min": round(min(latencies)),
+            "max": round(max(latencies)),
+            "median": round(sorted(latencies)[len(latencies) // 2]),
+        },
+        "check": "sing-box outbound + HTTPS 204 probe",
+        "note": "Latency is measured from GitHub Actions, not from the subscriber device.",
+    }
+    STATUS.write_text(json.dumps(status, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"Published {len(selected_items)} unique live nodes; "
+          f"latency range {min(latencies):.0f}-{max(latencies):.0f} ms.")
     return 0
 
 if __name__ == "__main__":
