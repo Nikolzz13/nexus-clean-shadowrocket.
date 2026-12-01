@@ -1,10 +1,10 @@
 {
   "project": "NEXUS CLEAN",
-  "updated_at_utc": "2026-12-01T18:06:21+00:00",
+  "updated_at_utc": "2026-12-01T18:16:22+00:00",
   "source_candidates": 600,
   "sources": {
     "au1rxx": {
-      "fetched_supported_links": 1901,
+      "fetched_supported_links": 1898,
       "unique_valid_candidates": 600
     }
   },
@@ -16,15 +16,15 @@
     "trojan": 0
   },
   "source_errors": {},
-  "nodes_passed_all_app_checks": 486,
+  "nodes_passed_all_app_checks": 493,
   "published_unique_nodes": 4,
-  "selection_policy": "up to four nodes; fastest passing candidates are selected with protocol diversity and distinct endpoints where available",
+  "selection_policy": "up to four nodes; prefer HTTPUpgrade candidates, then fastest passing candidates with protocol diversity and distinct endpoints where available",
   "service_pass_counts": {
-    "telegram": 486,
-    "youtube": 486,
-    "social": 486
+    "telegram": 493,
+    "youtube": 493,
+    "social": 493
   },
-  "median_app_probe_ms_from_github_runner": 102,
+  "median_app_probe_ms_from_github_runner": 106,
   "checks": [
     "Telegram",
     "YouTube",
@@ -33,5 +33,5 @@
   "note": "Only HTTP 2xx/3xx responses count. Latency is measured from GitHub Actions, not the subscriber device; iPhone connectivity must still be verified in Shadowrocket.",
   "client_validation_required": true,
   "probe_workers": 10,
-  "probe_method": "parallel sing-box tunnel plus successful HTTPS 2xx/3xx checks for Telegram, YouTube and Instagram/TikTok across supported share-link protocols"
+  "probe_method": "parallel sing-box tunnel plus successful HTTPS 2xx/3xx checks for Telegram, YouTube and Instagram/TikTok across supported share-link protocols and transports including HTTPUpgrade"
 }
