@@ -21,7 +21,7 @@ SOURCE = "https://github.com/Au1rxx/free-vpn-subscriptions/raw/main/output/v2ray
 OUTPUT = Path("public/nexus-clean.txt")
 STATUS = Path("public/status.json")
 MAX_OUTPUT = 20
-MAX_CANDIDATES = 40
+MAX_CANDIDATES = 120
 MIN_HEALTHY = 3
 SING_BOX = os.environ.get("SING_BOX", "sing-box")
 
