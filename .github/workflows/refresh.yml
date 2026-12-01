@@ -1,0 +1,37 @@
+name: Refresh NEXUS CLEAN subscription
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nexus-clean-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build compact Reality subscription
+        run: python scripts/build_subscription.py
+      - name: Commit updated subscription
+        run: |
+          if [[ -n "$(git status --porcelain public/nexus-clean.txt)" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add public/nexus-clean.txt
+            git commit -m "Update NEXUS CLEAN subscription"
+            git push
+          else
+            echo "Subscription unchanged."
+          fi
