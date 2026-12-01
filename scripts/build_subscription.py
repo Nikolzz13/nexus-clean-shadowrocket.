@@ -315,10 +315,20 @@ def main() -> int:
             seen_endpoints.add(endpoint)
             candidates.append((uri, node))
             source_candidate_counts[source_name] += 1
-        if len(candidates) >= MAX_CANDIDATES:
-            break
+    # Scan the complete fetched feed before applying the cap. The feed order
+    # is not a quality signal; prioritize the subscriber-proven HTTPUpgrade
+    # transport so it is not accidentally excluded by the first 600 entries.
+    candidates.sort(key=lambda item: (
+        0 if item[1].get("outbound", {}).get("transport", {}).get("type") == "httpupgrade" else 1,
+        0 if item[1].get("protocol") == "vless" and not item[1].get("outbound", {}).get("flow") else 1,
+    ))
+    candidates = candidates[:MAX_CANDIDATES]
+    transport_candidate_counts = {}
+    for _uri, node in candidates:
+        transport = node.get("outbound", {}).get("transport", {}).get("type", "tcp")
+        transport_candidate_counts[transport] = transport_candidate_counts.get(transport, 0) + 1
 
-    print(f"Candidates: {len(candidates)}; checking Telegram, YouTube, Instagram/TikTok over HTTPS across VLESS, VMess, Hysteria2, Shadowsocks and Trojan.")
+    print(f"Candidates: {len(candidates)}; transport distribution: {transport_candidate_counts}; checking Telegram, YouTube, Instagram/TikTok over HTTPS.")
     healthy: list[tuple[float, str, str, int, dict]] = []
     service_passes = {key: 0 for key in SERVICE_TARGETS}
     results: dict[int, dict | None] = {}
@@ -354,34 +364,22 @@ def main() -> int:
     # Prefer HTTPUpgrade transports: subscriber has confirmed this transport
     # works on mobile networks with another VLESS subscription. This is a
     # preference, not a claim that every such node works on every ISP.
+    # Subscriber-confirmed mobile-compatible pattern: VLESS HTTPUpgrade.
+    # Prefer these live-tested nodes; fill remaining slots with other passing endpoints.
     healthy.sort(key=lambda item: (
-        0 if item[4].get("transport") == "httpupgrade" else 1,
+        0 if item[4].get("transport") == "httpupgrade" and item[4].get("protocol") == "vless" else 1,
         item[0],
     ))
     selected_items = []
     used_endpoints: set[tuple[str, int]] = set()
-    used_protocols: set[str] = set()
-    # First pass: fastest node per protocol.
     for item in healthy:
         endpoint = (item[2].lower(), item[3])
-        protocol = item[4].get("protocol", "unknown")
-        if endpoint in used_endpoints or protocol in used_protocols:
+        if endpoint in used_endpoints:
             continue
         used_endpoints.add(endpoint)
-        used_protocols.add(protocol)
         selected_items.append(item)
         if len(selected_items) >= MAX_OUTPUT:
             break
-    # Second pass: fill remaining slots with the fastest distinct endpoints.
-    if len(selected_items) < MAX_OUTPUT:
-        for item in healthy:
-            endpoint = (item[2].lower(), item[3])
-            if endpoint in used_endpoints:
-                continue
-            used_endpoints.add(endpoint)
-            selected_items.append(item)
-            if len(selected_items) >= MAX_OUTPUT:
-                break
 
     if len(selected_items) < MIN_HEALTHY:
         print(f"No usable node passed all strict app checks; preserving previous subscription.")
@@ -403,9 +401,11 @@ def main() -> int:
                     for name in SOURCES},
         "protocol_counts": {proto: sum(1 for item in selected_items if item[4].get("protocol") == proto) for proto in ("vless", "vmess", "hysteria2", "shadowsocks", "trojan")},
         "source_errors": source_errors,
+        "candidate_transport_counts": transport_candidate_counts,
+        "passed_transport_counts": {transport: sum(1 for item in healthy if item[4].get("transport", "tcp") == transport) for transport in sorted({item[4].get("transport", "tcp") for item in healthy})},
         "nodes_passed_all_app_checks": len(healthy),
         "published_unique_nodes": len(selected_items),
-        "selection_policy": "up to four nodes; prefer HTTPUpgrade candidates, then fastest passing candidates with protocol diversity and distinct endpoints where available",
+        "selection_policy": "up to four nodes; prefer live-tested VLESS HTTPUpgrade endpoints, then fastest passing distinct endpoints",
         "service_pass_counts": service_passes,
         "median_app_probe_ms_from_github_runner": round(median(scores)),
         "checks": ["Telegram", "YouTube", "Instagram or TikTok"],
