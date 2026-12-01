@@ -1,13 +1,13 @@
 {
   "project": "NEXUS CLEAN",
-  "updated_at_utc": "2026-12-01T16:25:54+00:00",
+  "updated_at_utc": "2026-12-01T16:33:31+00:00",
   "source_candidates": 120,
-  "nodes_passed_all_app_checks": 111,
+  "nodes_passed_all_app_checks": 108,
   "published_unique_nodes": 20,
   "service_pass_counts": {
-    "telegram": 111,
-    "youtube": 111,
-    "social": 111
+    "telegram": 108,
+    "youtube": 108,
+    "social": 108
   },
   "median_app_probe_ms_from_github_runner": 294,
   "checks": [
@@ -16,5 +16,7 @@
     "Instagram or TikTok"
   ],
   "note": "Only HTTP 2xx/3xx responses count. Latency is measured from GitHub Actions, not the subscriber device; iPhone connectivity must still be verified in Shadowrocket.",
-  "client_validation_required": true
+  "client_validation_required": true,
+  "probe_workers": 10,
+  "probe_method": "parallel sing-box tunnel plus successful HTTPS 2xx/3xx checks for Telegram, YouTube and Instagram/TikTok"
 }
