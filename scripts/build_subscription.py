@@ -76,13 +76,22 @@ def parse_node(uri: str) -> dict | None:
         if not public_key:
             return None
         network = get("type", default="tcp").lower()
-        if network not in ("tcp", "raw", ""):
+        # Keep only the conservative VLESS/REALITY profile that Shadowrocket
+        # handles consistently. Do not publish raw aliases, WS/gRPC variants,
+        # unknown uTLS fingerprints, or unsupported flow modes.
+        if network != "tcp":
             return None
         sni = get("sni", default=parsed.hostname)
-        fingerprint = get("fp", default="chrome")
+        fingerprint = get("fp", default="chrome").lower()
+        if fingerprint not in {"chrome", "firefox", "safari", "edge"}:
+            return None
         short_id = get("sid", "shortid")
-        flow = get("flow")
-        if not sni:
+        flow = get("flow").lower()
+        if flow not in ("", "xtls-rprx-vision"):
+            return None
+        if not sni or not short_id:
+            return None
+        if get("encryption", default="none").lower() != "none":
             return None
         outbound = {
             "type": "vless",
@@ -211,6 +220,7 @@ def main() -> int:
         feed = decode_feed(response.read())
 
     seen: set[str] = set()
+    seen_endpoints: set[tuple[str, int]] = set()
     candidates: list[tuple[str, dict]] = []
     for line in feed.splitlines():
         uri = line.strip().strip('"').strip("'")
@@ -219,6 +229,10 @@ def main() -> int:
         seen.add(uri)
         node = parse_node(uri)
         if node:
+            endpoint = (node["host"].lower(), node["port"])
+            if endpoint in seen_endpoints:
+                continue
+            seen_endpoints.add(endpoint)
             candidates.append((uri, node))
         if len(candidates) >= MAX_CANDIDATES:
             break
