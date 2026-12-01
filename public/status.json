@@ -1,11 +1,11 @@
 {
   "project": "NEXUS CLEAN",
-  "updated_at_utc": "2026-12-01T17:28:53+00:00",
-  "source_candidates": 2,
+  "updated_at_utc": "2026-12-01T17:37:49+00:00",
+  "source_candidates": 600,
   "sources": {
     "au1rxx": {
       "fetched_supported_links": 1901,
-      "unique_valid_candidates": 2
+      "unique_valid_candidates": 600
     }
   },
   "protocol_counts": {
@@ -16,14 +16,15 @@
     "trojan": 0
   },
   "source_errors": {},
-  "nodes_passed_all_app_checks": 2,
+  "nodes_passed_all_app_checks": 497,
   "published_unique_nodes": 2,
+  "selection_policy": "up to two nodes; subscriber-confirmed nodes are preferred while they pass live app checks, otherwise fastest passing candidates are selected",
   "service_pass_counts": {
-    "telegram": 2,
-    "youtube": 2,
-    "social": 2
+    "telegram": 497,
+    "youtube": 497,
+    "social": 497
   },
-  "median_app_probe_ms_from_github_runner": 87,
+  "median_app_probe_ms_from_github_runner": 127,
   "checks": [
     "Telegram",
     "YouTube",
