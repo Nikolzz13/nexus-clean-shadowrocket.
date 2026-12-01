@@ -1,0 +1,15 @@
+{
+  "project": "NEXUS CLEAN",
+  "updated_at_utc": "2026-12-01T15:52:06+00:00",
+  "source_candidates": 40,
+  "https_passed": 39,
+  "unique_endpoints": 20,
+  "published_nodes": 20,
+  "latency_ms_from_github_runner": {
+    "min": 251,
+    "max": 1030,
+    "median": 436
+  },
+  "check": "sing-box outbound + HTTPS 204 probe",
+  "note": "Latency is measured from GitHub Actions, not from the subscriber device."
+}
