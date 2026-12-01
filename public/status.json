@@ -1,15 +1,15 @@
 {
   "project": "NEXUS CLEAN",
-  "updated_at_utc": "2026-12-01T16:33:31+00:00",
-  "source_candidates": 120,
-  "nodes_passed_all_app_checks": 108,
+  "updated_at_utc": "2026-12-01T16:45:58+00:00",
+  "source_candidates": 116,
+  "nodes_passed_all_app_checks": 104,
   "published_unique_nodes": 20,
   "service_pass_counts": {
-    "telegram": 108,
-    "youtube": 108,
-    "social": 108
+    "telegram": 104,
+    "youtube": 104,
+    "social": 104
   },
-  "median_app_probe_ms_from_github_runner": 294,
+  "median_app_probe_ms_from_github_runner": 260,
   "checks": [
     "Telegram",
     "YouTube",
