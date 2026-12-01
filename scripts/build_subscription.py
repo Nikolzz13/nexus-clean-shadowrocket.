@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build and actively test VLESS + REALITY nodes with sing-box."""
+"""Build and actively test VLESS + REALITY nodes against real app endpoints."""
 from __future__ import annotations
 
 import base64
@@ -14,6 +14,7 @@ import time
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
+from statistics import median
 from urllib.parse import parse_qs, unquote, urlsplit
 
 SOURCE = "https://github.com/Au1rxx/free-vpn-subscriptions/raw/main/output/v2ray-base64.txt"
@@ -23,10 +24,23 @@ MAX_OUTPUT = 20
 MAX_CANDIDATES = 40
 MIN_HEALTHY = 3
 SING_BOX = os.environ.get("SING_BOX", "sing-box")
-PROBE_URLS = (
-    "https://www.gstatic.com/generate_204",
-    "https://cp.cloudflare.com/generate_204",
-)
+
+# Test actual service domains through the proxy. DNS is resolved by the proxy
+# because curl uses --socks5-hostname.
+SERVICE_TARGETS = {
+    "telegram": (
+        "https://api.telegram.org/",
+        "https://web.telegram.org/",
+    ),
+    "youtube": (
+        "https://www.youtube.com/generate_204",
+        "https://youtube.com/",
+    ),
+    "social": (
+        "https://www.instagram.com/robots.txt",
+        "https://www.tiktok.com/robots.txt",
+    ),
+}
 
 def decode_feed(raw: bytes) -> str:
     text = raw.decode("utf-8-sig", errors="ignore").strip()
@@ -87,12 +101,7 @@ def parse_node(uri: str) -> dict | None:
         }
         if flow:
             outbound["flow"] = flow
-        return {
-            "outbound": outbound,
-            "host": parsed.hostname,
-            "port": parsed.port,
-            "name": unquote(parsed.fragment or ""),
-        }
+        return {"outbound": outbound, "host": parsed.hostname, "port": parsed.port}
     except (ValueError, TypeError):
         return None
 
@@ -101,15 +110,38 @@ def reserve_port() -> int:
         sock.bind(("127.0.0.1", 0))
         return int(sock.getsockname()[1])
 
-def probe_node(node: dict) -> float | None:
-    port = reserve_port()
+def probe_url(url: str, port: int) -> float | None:
+    try:
+        result = subprocess.run(
+            [
+                "curl", "-sS", "-L", "-o", "/dev/null",
+                "--socks5-hostname", f"127.0.0.1:{port}",
+                "--connect-timeout", "3", "--max-time", "5",
+                "-w", "%{http_code} %{time_total}", url,
+            ],
+            capture_output=True, text=True, timeout=6,
+        )
+        parts = result.stdout.strip().split()
+        if result.returncode != 0 or len(parts) != 2:
+            return None
+        code = int(parts[0])
+        # 4xx still proves the domain resolved and the TLS/HTTP path reached
+        # the service edge (some services reject automated GitHub runners).
+        if 100 <= code < 500:
+            return float(parts[1]) * 1000.0
+    except (subprocess.TimeoutExpired, ValueError, OSError):
+        pass
+    return None
+
+def probe_node(node: dict) -> dict | None:
+    local_port = reserve_port()
     config = {
         "log": {"level": "error"},
         "inbounds": [{
             "type": "socks",
             "tag": "test-in",
             "listen": "127.0.0.1",
-            "listen_port": port,
+            "listen_port": local_port,
         }],
         "outbounds": [node["outbound"]],
     }
@@ -134,7 +166,7 @@ def probe_node(node: dict) -> float | None:
                     if process.poll() is not None:
                         return None
                     try:
-                        with socket.create_connection(("127.0.0.1", port), timeout=0.2):
+                        with socket.create_connection(("127.0.0.1", local_port), timeout=0.2):
                             ready = True
                             break
                     except OSError:
@@ -142,23 +174,21 @@ def probe_node(node: dict) -> float | None:
                 if not ready:
                     return None
 
-                for url in PROBE_URLS:
-                    try:
-                        result = subprocess.run(
-                            [
-                                "curl", "-sS", "-o", "/dev/null",
-                                "--socks5-hostname", f"127.0.0.1:{port}",
-                                "--connect-timeout", "4", "--max-time", "7",
-                                "-w", "%{http_code} %{time_total}", url,
-                            ],
-                            capture_output=True, text=True, timeout=8,
-                        )
-                        parts = result.stdout.strip().split()
-                        if result.returncode == 0 and len(parts) == 2 and parts[0] in ("200", "204"):
-                            return float(parts[1]) * 1000.0
-                    except (subprocess.TimeoutExpired, ValueError):
-                        continue
-                return None
+                service_times: dict[str, float] = {}
+                for service, urls in SERVICE_TARGETS.items():
+                    for url in urls:
+                        elapsed = probe_url(url, local_port)
+                        if elapsed is not None:
+                            service_times[service] = elapsed
+                            break
+                # Require reachability of Telegram, YouTube and at least one
+                # Instagram/TikTok endpoint; a generic 204 alone is not enough.
+                if not all(key in service_times for key in ("telegram", "youtube", "social")):
+                    return None
+                return {
+                    "score_ms": round(median(service_times.values()), 1),
+                    "service_times": service_times,
+                }
             finally:
                 process.terminate()
                 try:
@@ -174,7 +204,7 @@ def main() -> int:
                       stderr=subprocess.DEVNULL).returncode != 0:
         print("sing-box is not installed.", file=sys.stderr)
         return 2
-    request = urllib.request.Request(SOURCE, headers={"User-Agent": "NEXUS-CLEAN/2.1"})
+    request = urllib.request.Request(SOURCE, headers={"User-Agent": "NEXUS-CLEAN/2.2"})
     with urllib.request.urlopen(request, timeout=45) as response:
         feed = decode_feed(response.read())
 
@@ -191,18 +221,22 @@ def main() -> int:
         if len(candidates) >= MAX_CANDIDATES:
             break
 
-    print(f"Candidates: {len(candidates)}; active checks: sing-box + HTTPS CONNECT.")
-    healthy: list[tuple[float, str, str, int]] = []
+    print(f"Candidates: {len(candidates)}; checking Telegram, YouTube, Instagram/TikTok over HTTPS.")
+    healthy: list[tuple[float, str, str, int, dict]] = []
+    service_passes = {key: 0 for key in SERVICE_TARGETS}
     for index, (uri, node) in enumerate(candidates, 1):
-        latency = probe_node(node)
-        if latency is not None:
-            healthy.append((latency, uri, node["host"], node["port"]))
-            print(f"[{index}/{len(candidates)}] OK {node['host']}:{node['port']} — {latency:.0f} ms")
+        result = probe_node(node)
+        if result is not None:
+            times = result["service_times"]
+            for service in times:
+                service_passes[service] += 1
+            healthy.append((result["score_ms"], uri, node["host"], node["port"], times))
+            summary = ", ".join(f"{key} {value:.0f}ms" for key, value in times.items())
+            print(f"[{index}/{len(candidates)}] PASS {node['host']}:{node['port']} — {summary}")
         else:
-            print(f"[{index}/{len(candidates)}] FAIL {node['host']}:{node['port']}")
+            print(f"[{index}/{len(candidates)}] FAIL {node['host']}:{node['port']} — app checks incomplete")
 
     healthy.sort(key=lambda item: item[0])
-    # Keep only the fastest configuration for each unique endpoint (host:port).
     selected_items = []
     used_endpoints: set[tuple[str, int]] = set()
     for item in healthy:
@@ -215,7 +249,7 @@ def main() -> int:
             break
 
     if len(selected_items) < MIN_HEALTHY:
-        print(f"Only {len(selected_items)} unique healthy endpoints; preserving previous subscription.")
+        print(f"Only {len(selected_items)} unique nodes passed all app checks; preserving previous subscription.")
         return 0
 
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
@@ -224,25 +258,20 @@ def main() -> int:
     ).decode() + "\n"
     OUTPUT.write_text(encoded, encoding="ascii")
 
-    latencies = [item[0] for item in selected_items]
+    scores = [item[0] for item in selected_items]
     status = {
         "project": "NEXUS CLEAN",
         "updated_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "source_candidates": len(candidates),
-        "https_passed": len(healthy),
-        "unique_endpoints": len(used_endpoints),
-        "published_nodes": len(selected_items),
-        "latency_ms_from_github_runner": {
-            "min": round(min(latencies)),
-            "max": round(max(latencies)),
-            "median": round(sorted(latencies)[len(latencies) // 2]),
-        },
-        "check": "sing-box outbound + HTTPS 204 probe",
-        "note": "Latency is measured from GitHub Actions, not from the subscriber device.",
+        "nodes_passed_all_app_checks": len(healthy),
+        "published_unique_nodes": len(selected_items),
+        "service_pass_counts": service_passes,
+        "median_app_probe_ms_from_github_runner": round(median(scores)),
+        "checks": ["Telegram", "YouTube", "Instagram or TikTok"],
+        "note": "Probe latency is measured from GitHub Actions, not the subscriber device. App checks confirm HTTPS reachability only.",
     }
     STATUS.write_text(json.dumps(status, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Published {len(selected_items)} unique live nodes; "
-          f"latency range {min(latencies):.0f}-{max(latencies):.0f} ms.")
+    print(f"Published {len(selected_items)} unique app-tested nodes; median probe {median(scores):.0f} ms.")
     return 0
 
 if __name__ == "__main__":
