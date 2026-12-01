@@ -22,7 +22,7 @@ OUTPUT = Path("public/nexus-clean.txt")
 STATUS = Path("public/status.json")
 MAX_OUTPUT = 20
 MAX_CANDIDATES = 120
-MIN_HEALTHY = 3
+MIN_HEALTHY = 1
 SING_BOX = os.environ.get("SING_BOX", "sing-box")
 
 # Test actual service domains through the proxy. DNS is resolved by the proxy
@@ -125,9 +125,9 @@ def probe_url(url: str, port: int) -> float | None:
         if result.returncode != 0 or len(parts) != 2:
             return None
         code = int(parts[0])
-        # 4xx still proves the domain resolved and the TLS/HTTP path reached
-        # the service edge (some services reject automated GitHub runners).
-        if 100 <= code < 500:
+        # Only successful HTTP responses count. A 4xx response is not proof
+        # that the target app endpoint is usable through this proxy.
+        if 200 <= code < 400:
             return float(parts[1]) * 1000.0
     except (subprocess.TimeoutExpired, ValueError, OSError):
         pass
@@ -249,7 +249,7 @@ def main() -> int:
             break
 
     if len(selected_items) < MIN_HEALTHY:
-        print(f"Only {len(selected_items)} unique nodes passed all app checks; preserving previous subscription.")
+        print(f"No usable node passed all strict app checks; preserving previous subscription.")
         return 0
 
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
@@ -268,7 +268,8 @@ def main() -> int:
         "service_pass_counts": service_passes,
         "median_app_probe_ms_from_github_runner": round(median(scores)),
         "checks": ["Telegram", "YouTube", "Instagram or TikTok"],
-        "note": "Probe latency is measured from GitHub Actions, not the subscriber device. App checks confirm HTTPS reachability only.",
+        "note": "Only HTTP 2xx/3xx responses count. Latency is measured from GitHub Actions, not the subscriber device; iPhone connectivity must still be verified in Shadowrocket.",
+        "client_validation_required": True,
     }
     STATUS.write_text(json.dumps(status, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Published {len(selected_items)} unique app-tested nodes; median probe {median(scores):.0f} ms.")
