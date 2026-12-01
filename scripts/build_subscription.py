@@ -21,11 +21,15 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 SOURCES = {
     "au1rxx": "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/v2ray-base64.txt",
-    }
+    "nodesradar": "https://radarhub.top/v2ray.txt",
+    "morpheus_best": "https://raw.githubusercontent.com/morpheusadam/v2ray-config/main/subs/bundles/best.txt",
+    "morpheus_reality": "https://raw.githubusercontent.com/morpheusadam/v2ray-config/main/subs/bundles/reality.txt",
+    "morpheus_hysteria2": "https://raw.githubusercontent.com/morpheusadam/v2ray-config/main/subs/bundles/hysteria2.txt",
+}
 OUTPUT = Path("public/nexus-clean.txt")
 STATUS = Path("public/status.json")
 MAX_OUTPUT = 4
-MAX_CANDIDATES = 600
+MAX_CANDIDATES = 3000
 MAX_WORKERS = 10
 MIN_HEALTHY = 1
 
