@@ -24,13 +24,12 @@ SOURCES = {
     }
 OUTPUT = Path("public/nexus-clean.txt")
 STATUS = Path("public/status.json")
-MAX_OUTPUT = 2
+MAX_OUTPUT = 4
 MAX_CANDIDATES = 600
 MAX_WORKERS = 10
 MIN_HEALTHY = 1
 
-# Prefer the two nodes the subscriber has already verified on their iPhone.
-PREFERRED_NAMES = {"shadowsocks-1827146549", "shadowsocks-1827146815"}
+# Do not pin old nodes: a node working on one Wi-Fi may be unreachable on other networks.
 SING_BOX = os.environ.get("SING_BOX", "sing-box")
 
 # Test actual service domains through the proxy. DNS is resolved by the proxy
@@ -346,17 +345,33 @@ def main() -> int:
         else:
             print(f"[{index}/{len(candidates)}] FAIL {node['host']}:{node['port']} ? app checks incomplete")
 
-    healthy.sort(key=lambda item: (0 if item[4].get("name") in PREFERRED_NAMES else 1, item[0]))
+    # Rank by measured runner latency, while preferring protocol diversity and
+    # distinct endpoints so one provider/protocol does not occupy every slot.
+    healthy.sort(key=lambda item: item[0])
     selected_items = []
     used_endpoints: set[tuple[str, int]] = set()
+    used_protocols: set[str] = set()
+    # First pass: fastest node per protocol.
     for item in healthy:
         endpoint = (item[2].lower(), item[3])
-        if endpoint in used_endpoints:
+        protocol = item[4].get("protocol", "unknown")
+        if endpoint in used_endpoints or protocol in used_protocols:
             continue
         used_endpoints.add(endpoint)
+        used_protocols.add(protocol)
         selected_items.append(item)
         if len(selected_items) >= MAX_OUTPUT:
             break
+    # Second pass: fill remaining slots with the fastest distinct endpoints.
+    if len(selected_items) < MAX_OUTPUT:
+        for item in healthy:
+            endpoint = (item[2].lower(), item[3])
+            if endpoint in used_endpoints:
+                continue
+            used_endpoints.add(endpoint)
+            selected_items.append(item)
+            if len(selected_items) >= MAX_OUTPUT:
+                break
 
     if len(selected_items) < MIN_HEALTHY:
         print(f"No usable node passed all strict app checks; preserving previous subscription.")
@@ -380,7 +395,7 @@ def main() -> int:
         "source_errors": source_errors,
         "nodes_passed_all_app_checks": len(healthy),
         "published_unique_nodes": len(selected_items),
-        "selection_policy": "up to two nodes; subscriber-confirmed nodes are preferred while they pass live app checks, otherwise fastest passing candidates are selected",
+        "selection_policy": "up to four nodes; fastest passing candidates are selected with protocol diversity and distinct endpoints where available",
         "service_pass_counts": service_passes,
         "median_app_probe_ms_from_github_runner": round(median(scores)),
         "checks": ["Telegram", "YouTube", "Instagram or TikTok"],
