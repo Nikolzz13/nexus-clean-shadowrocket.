@@ -15,6 +15,7 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from statistics import median
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from urllib.parse import parse_qs, unquote, urlsplit
 
 SOURCE = "https://github.com/Au1rxx/free-vpn-subscriptions/raw/main/output/v2ray-base64.txt"
@@ -22,6 +23,7 @@ OUTPUT = Path("public/nexus-clean.txt")
 STATUS = Path("public/status.json")
 MAX_OUTPUT = 20
 MAX_CANDIDATES = 120
+MAX_WORKERS = 10
 MIN_HEALTHY = 1
 SING_BOX = os.environ.get("SING_BOX", "sing-box")
 
@@ -224,17 +226,33 @@ def main() -> int:
     print(f"Candidates: {len(candidates)}; checking Telegram, YouTube, Instagram/TikTok over HTTPS.")
     healthy: list[tuple[float, str, str, int, dict]] = []
     service_passes = {key: 0 for key in SERVICE_TARGETS}
+    results: dict[int, dict | None] = {}
+    # Parallel probing reduces refresh time without flooding free endpoints.
+    with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
+        futures = {pool.submit(probe_node, node): index
+                   for index, (_uri, node) in enumerate(candidates)}
+        completed = 0
+        for future in as_completed(futures):
+            index = futures[future]
+            try:
+                results[index] = future.result()
+            except Exception:
+                results[index] = None
+            completed += 1
+            if completed % 10 == 0 or completed == len(candidates):
+                print(f"Probe progress: {completed}/{len(candidates)}")
+
     for index, (uri, node) in enumerate(candidates, 1):
-        result = probe_node(node)
+        result = results.get(index - 1)
         if result is not None:
             times = result["service_times"]
             for service in times:
                 service_passes[service] += 1
             healthy.append((result["score_ms"], uri, node["host"], node["port"], times))
             summary = ", ".join(f"{key} {value:.0f}ms" for key, value in times.items())
-            print(f"[{index}/{len(candidates)}] PASS {node['host']}:{node['port']} — {summary}")
+            print(f"[{index}/{len(candidates)}] PASS {node['host']}:{node['port']} ? {summary}")
         else:
-            print(f"[{index}/{len(candidates)}] FAIL {node['host']}:{node['port']} — app checks incomplete")
+            print(f"[{index}/{len(candidates)}] FAIL {node['host']}:{node['port']} ? app checks incomplete")
 
     healthy.sort(key=lambda item: item[0])
     selected_items = []
@@ -270,6 +288,8 @@ def main() -> int:
         "checks": ["Telegram", "YouTube", "Instagram or TikTok"],
         "note": "Only HTTP 2xx/3xx responses count. Latency is measured from GitHub Actions, not the subscriber device; iPhone connectivity must still be verified in Shadowrocket.",
         "client_validation_required": True,
+        "probe_workers": MAX_WORKERS,
+        "probe_method": "parallel sing-box tunnel plus successful HTTPS 2xx/3xx checks for Telegram, YouTube and Instagram/TikTok",
     }
     STATUS.write_text(json.dumps(status, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Published {len(selected_items)} unique app-tested nodes; median probe {median(scores):.0f} ms.")
