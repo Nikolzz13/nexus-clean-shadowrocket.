@@ -1,29 +1,29 @@
 {
   "project": "NEXUS CLEAN",
-  "updated_at_utc": "2026-12-01T18:50:40+00:00",
+  "updated_at_utc": "2026-12-02T13:56:57+00:00",
   "source_candidates": 2500,
-  "quick_reachable_candidates": 1049,
+  "quick_reachable_candidates": 1275,
   "full_app_test_candidates": 120,
   "sources": {
     "au1rxx": {
-      "fetched_supported_links": 1898,
-      "unique_valid_candidates": 370
+      "fetched_supported_links": 1905,
+      "unique_valid_candidates": 349
     },
     "nodesradar": {
       "fetched_supported_links": 495,
-      "unique_valid_candidates": 258
+      "unique_valid_candidates": 253
     },
     "morpheus_best": {
       "fetched_supported_links": 2000,
-      "unique_valid_candidates": 1738
+      "unique_valid_candidates": 1546
     },
     "morpheus_reality": {
-      "fetched_supported_links": 12156,
-      "unique_valid_candidates": 8235
+      "fetched_supported_links": 12228,
+      "unique_valid_candidates": 8237
     },
     "morpheus_hysteria2": {
-      "fetched_supported_links": 2200,
-      "unique_valid_candidates": 2148
+      "fetched_supported_links": 2235,
+      "unique_valid_candidates": 2184
     }
   },
   "protocol_counts": {
@@ -35,24 +35,25 @@
   },
   "source_errors": {},
   "candidate_transport_counts": {
-    "grpc": 841,
-    "tcp": 1331,
-    "ws": 328
+    "httpupgrade": 6,
+    "grpc": 770,
+    "ws": 547,
+    "tcp": 1177
   },
   "passed_transport_counts": {
     "grpc": 4,
-    "tcp": 27,
-    "ws": 48
+    "tcp": 13,
+    "ws": 49
   },
-  "nodes_passed_all_app_checks": 79,
+  "nodes_passed_all_app_checks": 66,
   "published_unique_nodes": 4,
   "selection_policy": "up to four nodes; prefer live-tested VLESS HTTPUpgrade endpoints, then fastest passing distinct endpoints",
   "service_pass_counts": {
-    "telegram": 79,
-    "youtube": 79,
-    "social": 79
+    "telegram": 66,
+    "youtube": 66,
+    "social": 66
   },
-  "median_app_probe_ms_from_github_runner": 222,
+  "median_app_probe_ms_from_github_runner": 290,
   "checks": [
     "Telegram",
     "YouTube",
