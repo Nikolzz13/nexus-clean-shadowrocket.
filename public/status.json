@@ -1,29 +1,29 @@
 {
   "project": "NEXUS CLEAN",
-  "updated_at_utc": "2026-12-05T09:10:05+00:00",
+  "updated_at_utc": "2026-12-05T18:04:34+00:00",
   "source_candidates": 2500,
-  "quick_reachable_candidates": 723,
+  "quick_reachable_candidates": 803,
   "full_app_test_candidates": 120,
   "sources": {
     "au1rxx": {
-      "fetched_supported_links": 1728,
-      "unique_valid_candidates": 289
+      "fetched_supported_links": 1781,
+      "unique_valid_candidates": 281
     },
     "nodesradar": {
-      "fetched_supported_links": 493,
-      "unique_valid_candidates": 231
+      "fetched_supported_links": 492,
+      "unique_valid_candidates": 226
     },
     "morpheus_best": {
       "fetched_supported_links": 2000,
-      "unique_valid_candidates": 1975
+      "unique_valid_candidates": 1976
     },
     "morpheus_reality": {
       "fetched_supported_links": 12362,
-      "unique_valid_candidates": 8362
+      "unique_valid_candidates": 8346
     },
     "morpheus_hysteria2": {
       "fetched_supported_links": 2051,
-      "unique_valid_candidates": 2015
+      "unique_valid_candidates": 2021
     }
   },
   "protocol_counts": {
@@ -35,23 +35,23 @@
   },
   "source_errors": {},
   "candidate_transport_counts": {
-    "grpc": 953,
-    "tcp": 1482,
-    "ws": 65
+    "grpc": 950,
+    "tcp": 1484,
+    "ws": 66
   },
   "passed_transport_counts": {
-    "tcp": 14,
-    "ws": 32
+    "tcp": 18,
+    "ws": 33
   },
-  "nodes_passed_all_app_checks": 46,
+  "nodes_passed_all_app_checks": 51,
   "published_unique_nodes": 4,
   "selection_policy": "up to four nodes; prefer live-tested VLESS HTTPUpgrade endpoints, then fastest passing distinct endpoints",
   "service_pass_counts": {
-    "telegram": 46,
-    "youtube": 46,
-    "social": 46
+    "telegram": 51,
+    "youtube": 51,
+    "social": 51
   },
-  "median_app_probe_ms_from_github_runner": 291,
+  "median_app_probe_ms_from_github_runner": 147,
   "checks": [
     "Telegram",
     "YouTube",
