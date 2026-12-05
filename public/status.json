@@ -1,29 +1,29 @@
 {
   "project": "NEXUS CLEAN",
-  "updated_at_utc": "2026-12-04T18:03:21+00:00",
+  "updated_at_utc": "2026-12-05T01:01:41+00:00",
   "source_candidates": 2500,
-  "quick_reachable_candidates": 1666,
+  "quick_reachable_candidates": 809,
   "full_app_test_candidates": 120,
   "sources": {
     "au1rxx": {
-      "fetched_supported_links": 1785,
-      "unique_valid_candidates": 263
+      "fetched_supported_links": 1787,
+      "unique_valid_candidates": 242
     },
     "nodesradar": {
-      "fetched_supported_links": 492,
-      "unique_valid_candidates": 232
+      "fetched_supported_links": 493,
+      "unique_valid_candidates": 235
     },
     "morpheus_best": {
       "fetched_supported_links": 2000,
-      "unique_valid_candidates": 1795
+      "unique_valid_candidates": 1974
     },
     "morpheus_reality": {
-      "fetched_supported_links": 12310,
-      "unique_valid_candidates": 8399
+      "fetched_supported_links": 12362,
+      "unique_valid_candidates": 8358
     },
     "morpheus_hysteria2": {
-      "fetched_supported_links": 2242,
-      "unique_valid_candidates": 2213
+      "fetched_supported_links": 2051,
+      "unique_valid_candidates": 2016
     }
   },
   "protocol_counts": {
@@ -35,25 +35,23 @@
   },
   "source_errors": {},
   "candidate_transport_counts": {
-    "httpupgrade": 11,
-    "ws": 1010,
-    "tcp": 882,
-    "grpc": 597
+    "grpc": 955,
+    "tcp": 1484,
+    "ws": 61
   },
   "passed_transport_counts": {
-    "grpc": 1,
-    "tcp": 10,
-    "ws": 23
+    "tcp": 16,
+    "ws": 34
   },
-  "nodes_passed_all_app_checks": 34,
+  "nodes_passed_all_app_checks": 50,
   "published_unique_nodes": 4,
   "selection_policy": "up to four nodes; prefer live-tested VLESS HTTPUpgrade endpoints, then fastest passing distinct endpoints",
   "service_pass_counts": {
-    "telegram": 34,
-    "youtube": 34,
-    "social": 34
+    "telegram": 50,
+    "youtube": 50,
+    "social": 50
   },
-  "median_app_probe_ms_from_github_runner": 392,
+  "median_app_probe_ms_from_github_runner": 279,
   "checks": [
     "Telegram",
     "YouTube",
