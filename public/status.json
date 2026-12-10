@@ -1,29 +1,29 @@
 {
   "project": "NEXUS CLEAN",
-  "updated_at_utc": "2026-12-09T21:08:54+00:00",
+  "updated_at_utc": "2026-12-10T09:44:53+00:00",
   "source_candidates": 2500,
-  "quick_reachable_candidates": 1085,
+  "quick_reachable_candidates": 1428,
   "full_app_test_candidates": 120,
   "sources": {
     "au1rxx": {
-      "fetched_supported_links": 1786,
-      "unique_valid_candidates": 293
+      "fetched_supported_links": 1725,
+      "unique_valid_candidates": 289
     },
     "nodesradar": {
-      "fetched_supported_links": 497,
-      "unique_valid_candidates": 218
+      "fetched_supported_links": 500,
+      "unique_valid_candidates": 225
     },
     "morpheus_best": {
       "fetched_supported_links": 2000,
-      "unique_valid_candidates": 1549
+      "unique_valid_candidates": 1691
     },
     "morpheus_reality": {
-      "fetched_supported_links": 12241,
-      "unique_valid_candidates": 8231
+      "fetched_supported_links": 12433,
+      "unique_valid_candidates": 8472
     },
     "morpheus_hysteria2": {
-      "fetched_supported_links": 1825,
-      "unique_valid_candidates": 1784
+      "fetched_supported_links": 1860,
+      "unique_valid_candidates": 1821
     }
   },
   "protocol_counts": {
@@ -35,25 +35,25 @@
   },
   "source_errors": {},
   "candidate_transport_counts": {
-    "httpupgrade": 16,
-    "tcp": 1277,
-    "grpc": 816,
-    "ws": 391
+    "httpupgrade": 3,
+    "tcp": 1100,
+    "ws": 633,
+    "grpc": 764
   },
   "passed_transport_counts": {
-    "grpc": 7,
-    "tcp": 16,
-    "ws": 17
+    "grpc": 6,
+    "tcp": 21,
+    "ws": 18
   },
-  "nodes_passed_all_app_checks": 40,
+  "nodes_passed_all_app_checks": 45,
   "published_unique_nodes": 4,
   "selection_policy": "up to four nodes; prefer live-tested VLESS HTTPUpgrade endpoints, then fastest passing distinct endpoints",
   "service_pass_counts": {
-    "telegram": 40,
-    "youtube": 40,
-    "social": 40
+    "telegram": 45,
+    "youtube": 45,
+    "social": 45
   },
-  "median_app_probe_ms_from_github_runner": 265,
+  "median_app_probe_ms_from_github_runner": 137,
   "checks": [
     "Telegram",
     "YouTube",
