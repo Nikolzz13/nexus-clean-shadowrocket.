@@ -1,13 +1,13 @@
 {
   "project": "NEXUS CLEAN",
-  "updated_at_utc": "2026-12-18T18:58:35+00:00",
+  "updated_at_utc": "2026-12-18T22:51:34+00:00",
   "source_candidates": 2500,
-  "quick_reachable_candidates": 1374,
+  "quick_reachable_candidates": 1378,
   "full_app_test_candidates": 120,
   "sources": {
     "au1rxx": {
-      "fetched_supported_links": 1995,
-      "unique_valid_candidates": 640
+      "fetched_supported_links": 1990,
+      "unique_valid_candidates": 624
     },
     "nodesradar": {
       "fetched_supported_links": 480,
@@ -15,15 +15,15 @@
     },
     "morpheus_best": {
       "fetched_supported_links": 2000,
-      "unique_valid_candidates": 1743
+      "unique_valid_candidates": 1744
     },
     "morpheus_reality": {
       "fetched_supported_links": 12911,
-      "unique_valid_candidates": 8833
+      "unique_valid_candidates": 8829
     },
     "morpheus_hysteria2": {
       "fetched_supported_links": 2012,
-      "unique_valid_candidates": 1980
+      "unique_valid_candidates": 1977
     }
   },
   "protocol_counts": {
@@ -36,9 +36,9 @@
   "source_errors": {},
   "candidate_transport_counts": {
     "httpupgrade": 10,
-    "tcp": 1128,
+    "tcp": 1126,
     "grpc": 682,
-    "ws": 680
+    "ws": 682
   },
   "passed_transport_counts": {
     "tcp": 2,
@@ -52,7 +52,7 @@
     "youtube": 15,
     "social": 15
   },
-  "median_app_probe_ms_from_github_runner": 257,
+  "median_app_probe_ms_from_github_runner": 597,
   "checks": [
     "Telegram",
     "YouTube",
