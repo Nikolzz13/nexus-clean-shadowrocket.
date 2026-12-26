@@ -1,29 +1,29 @@
 {
   "project": "NEXUS CLEAN",
-  "updated_at_utc": "2026-12-26T13:12:44+00:00",
+  "updated_at_utc": "2026-12-26T18:09:50+00:00",
   "source_candidates": 2500,
-  "quick_reachable_candidates": 707,
+  "quick_reachable_candidates": 559,
   "full_app_test_candidates": 120,
   "sources": {
     "au1rxx": {
       "fetched_supported_links": 1994,
-      "unique_valid_candidates": 596
+      "unique_valid_candidates": 579
     },
     "nodesradar": {
-      "fetched_supported_links": 500,
-      "unique_valid_candidates": 406
+      "fetched_supported_links": 499,
+      "unique_valid_candidates": 409
     },
     "morpheus_best": {
-      "fetched_supported_links": 1242,
-      "unique_valid_candidates": 791
+      "fetched_supported_links": 990,
+      "unique_valid_candidates": 566
     },
     "morpheus_reality": {
-      "fetched_supported_links": 12085,
-      "unique_valid_candidates": 8495
+      "fetched_supported_links": 11878,
+      "unique_valid_candidates": 8369
     },
     "morpheus_hysteria2": {
-      "fetched_supported_links": 1925,
-      "unique_valid_candidates": 1909
+      "fetched_supported_links": 1909,
+      "unique_valid_candidates": 1892
     }
   },
   "protocol_counts": {
@@ -35,23 +35,24 @@
   },
   "source_errors": {},
   "candidate_transport_counts": {
-    "grpc": 852,
-    "tcp": 1483,
-    "ws": 165
+    "grpc": 913,
+    "tcp": 1541,
+    "ws": 46
   },
   "passed_transport_counts": {
-    "grpc": 4,
-    "tcp": 18
+    "grpc": 23,
+    "tcp": 38,
+    "ws": 13
   },
-  "nodes_passed_all_app_checks": 22,
+  "nodes_passed_all_app_checks": 74,
   "published_unique_nodes": 4,
   "selection_policy": "up to four nodes; prefer live-tested VLESS HTTPUpgrade endpoints, then fastest passing distinct endpoints",
   "service_pass_counts": {
-    "telegram": 22,
-    "youtube": 22,
-    "social": 22
+    "telegram": 74,
+    "youtube": 74,
+    "social": 74
   },
-  "median_app_probe_ms_from_github_runner": 366,
+  "median_app_probe_ms_from_github_runner": 261,
   "checks": [
     "Telegram",
     "YouTube",
