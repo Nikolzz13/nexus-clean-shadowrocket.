@@ -1,29 +1,29 @@
 {
   "project": "NEXUS CLEAN",
-  "updated_at_utc": "2026-12-26T00:04:42+00:00",
+  "updated_at_utc": "2026-12-26T05:58:37+00:00",
   "source_candidates": 2500,
-  "quick_reachable_candidates": 956,
+  "quick_reachable_candidates": 944,
   "full_app_test_candidates": 120,
   "sources": {
     "au1rxx": {
-      "fetched_supported_links": 1989,
-      "unique_valid_candidates": 626
+      "fetched_supported_links": 1991,
+      "unique_valid_candidates": 655
     },
     "nodesradar": {
       "fetched_supported_links": 500,
-      "unique_valid_candidates": 396
+      "unique_valid_candidates": 405
     },
     "morpheus_best": {
-      "fetched_supported_links": 1756,
-      "unique_valid_candidates": 1269
+      "fetched_supported_links": 1778,
+      "unique_valid_candidates": 1262
     },
     "morpheus_reality": {
-      "fetched_supported_links": 12320,
-      "unique_valid_candidates": 8633
+      "fetched_supported_links": 12285,
+      "unique_valid_candidates": 8619
     },
     "morpheus_hysteria2": {
-      "fetched_supported_links": 1934,
-      "unique_valid_candidates": 1924
+      "fetched_supported_links": 1932,
+      "unique_valid_candidates": 1916
     }
   },
   "protocol_counts": {
@@ -36,24 +36,24 @@
   "source_errors": {},
   "candidate_transport_counts": {
     "httpupgrade": 2,
-    "ws": 369,
-    "grpc": 768,
-    "tcp": 1361
+    "ws": 373,
+    "grpc": 765,
+    "tcp": 1360
   },
   "passed_transport_counts": {
-    "grpc": 2,
-    "tcp": 7,
+    "grpc": 5,
+    "tcp": 13,
     "ws": 4
   },
-  "nodes_passed_all_app_checks": 13,
+  "nodes_passed_all_app_checks": 22,
   "published_unique_nodes": 4,
   "selection_policy": "up to four nodes; prefer live-tested VLESS HTTPUpgrade endpoints, then fastest passing distinct endpoints",
   "service_pass_counts": {
-    "telegram": 13,
-    "youtube": 13,
-    "social": 13
+    "telegram": 22,
+    "youtube": 22,
+    "social": 22
   },
-  "median_app_probe_ms_from_github_runner": 256,
+  "median_app_probe_ms_from_github_runner": 235,
   "checks": [
     "Telegram",
     "YouTube",
