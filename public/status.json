@@ -1,58 +1,58 @@
 {
   "project": "NEXUS CLEAN",
-  "updated_at_utc": "2026-12-28T19:08:21+00:00",
+  "updated_at_utc": "2026-12-29T02:27:58+00:00",
   "source_candidates": 2500,
-  "quick_reachable_candidates": 2493,
+  "quick_reachable_candidates": 793,
   "full_app_test_candidates": 120,
   "sources": {
     "au1rxx": {
       "fetched_supported_links": 1995,
-      "unique_valid_candidates": 806
+      "unique_valid_candidates": 682
     },
     "nodesradar": {
       "fetched_supported_links": 500,
-      "unique_valid_candidates": 402
+      "unique_valid_candidates": 413
     },
     "morpheus_best": {
-      "fetched_supported_links": 895,
-      "unique_valid_candidates": 697
+      "fetched_supported_links": 1429,
+      "unique_valid_candidates": 805
     },
     "morpheus_reality": {
-      "fetched_supported_links": 0,
-      "unique_valid_candidates": 0
+      "fetched_supported_links": 12447,
+      "unique_valid_candidates": 8829
     },
     "morpheus_hysteria2": {
-      "fetched_supported_links": 1791,
-      "unique_valid_candidates": 1776
+      "fetched_supported_links": 1965,
+      "unique_valid_candidates": 1951
     }
   },
   "protocol_counts": {
-    "vless": 0,
+    "vless": 4,
     "vmess": 0,
-    "hysteria2": 4,
+    "hysteria2": 0,
     "shadowsocks": 0,
     "trojan": 0
   },
-  "source_errors": {
-    "morpheus_reality": "HTTPError: HTTP Error 503: Backend.max_conn reached"
-  },
+  "source_errors": {},
   "candidate_transport_counts": {
-    "ws": 37,
-    "grpc": 5,
-    "tcp": 2458
+    "ws": 126,
+    "tcp": 1407,
+    "grpc": 967
   },
   "passed_transport_counts": {
-    "tcp": 57
+    "grpc": 6,
+    "tcp": 17,
+    "ws": 7
   },
-  "nodes_passed_all_app_checks": 57,
+  "nodes_passed_all_app_checks": 30,
   "published_unique_nodes": 4,
   "selection_policy": "up to four nodes; prefer live-tested VLESS HTTPUpgrade endpoints, then fastest passing distinct endpoints",
   "service_pass_counts": {
-    "telegram": 57,
-    "youtube": 57,
-    "social": 57
+    "telegram": 30,
+    "youtube": 30,
+    "social": 30
   },
-  "median_app_probe_ms_from_github_runner": 165,
+  "median_app_probe_ms_from_github_runner": 255,
   "checks": [
     "Telegram",
     "YouTube",
