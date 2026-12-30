@@ -1,29 +1,29 @@
 {
   "project": "NEXUS CLEAN",
-  "updated_at_utc": "2026-12-30T17:03:14+00:00",
+  "updated_at_utc": "2026-12-30T22:10:10+00:00",
   "source_candidates": 2500,
-  "quick_reachable_candidates": 706,
+  "quick_reachable_candidates": 663,
   "full_app_test_candidates": 120,
   "sources": {
     "au1rxx": {
       "fetched_supported_links": 1995,
-      "unique_valid_candidates": 681
+      "unique_valid_candidates": 684
     },
     "nodesradar": {
       "fetched_supported_links": 500,
-      "unique_valid_candidates": 427
+      "unique_valid_candidates": 429
     },
     "morpheus_best": {
-      "fetched_supported_links": 1550,
-      "unique_valid_candidates": 865
+      "fetched_supported_links": 2206,
+      "unique_valid_candidates": 861
     },
     "morpheus_reality": {
-      "fetched_supported_links": 12056,
-      "unique_valid_candidates": 8422
+      "fetched_supported_links": 17216,
+      "unique_valid_candidates": 8557
     },
     "morpheus_hysteria2": {
-      "fetched_supported_links": 1963,
-      "unique_valid_candidates": 1949
+      "fetched_supported_links": 2698,
+      "unique_valid_candidates": 1930
     }
   },
   "protocol_counts": {
@@ -35,24 +35,24 @@
   },
   "source_errors": {},
   "candidate_transport_counts": {
-    "ws": 201,
-    "tcp": 1454,
-    "grpc": 845
+    "ws": 57,
+    "tcp": 1563,
+    "grpc": 880
   },
   "passed_transport_counts": {
-    "grpc": 1,
-    "tcp": 13,
-    "ws": 4
+    "grpc": 12,
+    "tcp": 25,
+    "ws": 11
   },
-  "nodes_passed_all_app_checks": 18,
+  "nodes_passed_all_app_checks": 48,
   "published_unique_nodes": 4,
   "selection_policy": "up to four nodes; prefer live-tested VLESS HTTPUpgrade endpoints, then fastest passing distinct endpoints",
   "service_pass_counts": {
-    "telegram": 18,
-    "youtube": 18,
-    "social": 18
+    "telegram": 48,
+    "youtube": 48,
+    "social": 48
   },
-  "median_app_probe_ms_from_github_runner": 265,
+  "median_app_probe_ms_from_github_runner": 195,
   "checks": [
     "Telegram",
     "YouTube",
