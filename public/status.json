@@ -1,21 +1,21 @@
 {
   "project": "NEXUS CLEAN",
-  "updated_at_utc": "2026-12-30T07:57:42+00:00",
+  "updated_at_utc": "2026-12-30T17:03:14+00:00",
   "source_candidates": 2500,
-  "quick_reachable_candidates": 720,
+  "quick_reachable_candidates": 706,
   "full_app_test_candidates": 120,
   "sources": {
     "au1rxx": {
       "fetched_supported_links": 1995,
-      "unique_valid_candidates": 682
+      "unique_valid_candidates": 681
     },
     "nodesradar": {
       "fetched_supported_links": 500,
-      "unique_valid_candidates": 415
+      "unique_valid_candidates": 427
     },
     "morpheus_best": {
       "fetched_supported_links": 1550,
-      "unique_valid_candidates": 844
+      "unique_valid_candidates": 865
     },
     "morpheus_reality": {
       "fetched_supported_links": 12056,
@@ -23,7 +23,7 @@
     },
     "morpheus_hysteria2": {
       "fetched_supported_links": 1963,
-      "unique_valid_candidates": 1946
+      "unique_valid_candidates": 1949
     }
   },
   "protocol_counts": {
@@ -40,18 +40,19 @@
     "grpc": 845
   },
   "passed_transport_counts": {
-    "tcp": 5,
-    "ws": 1
+    "grpc": 1,
+    "tcp": 13,
+    "ws": 4
   },
-  "nodes_passed_all_app_checks": 6,
+  "nodes_passed_all_app_checks": 18,
   "published_unique_nodes": 4,
   "selection_policy": "up to four nodes; prefer live-tested VLESS HTTPUpgrade endpoints, then fastest passing distinct endpoints",
   "service_pass_counts": {
-    "telegram": 6,
-    "youtube": 6,
-    "social": 6
+    "telegram": 18,
+    "youtube": 18,
+    "social": 18
   },
-  "median_app_probe_ms_from_github_runner": 266,
+  "median_app_probe_ms_from_github_runner": 265,
   "checks": [
     "Telegram",
     "YouTube",
