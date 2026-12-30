@@ -1,29 +1,29 @@
 {
   "project": "NEXUS CLEAN",
-  "updated_at_utc": "2026-12-29T18:53:39+00:00",
+  "updated_at_utc": "2026-12-30T00:43:11+00:00",
   "source_candidates": 2500,
-  "quick_reachable_candidates": 587,
+  "quick_reachable_candidates": 794,
   "full_app_test_candidates": 120,
   "sources": {
     "au1rxx": {
       "fetched_supported_links": 1995,
-      "unique_valid_candidates": 664
+      "unique_valid_candidates": 709
     },
     "nodesradar": {
       "fetched_supported_links": 500,
-      "unique_valid_candidates": 422
+      "unique_valid_candidates": 424
     },
     "morpheus_best": {
-      "fetched_supported_links": 1259,
-      "unique_valid_candidates": 672
+      "fetched_supported_links": 1615,
+      "unique_valid_candidates": 922
     },
     "morpheus_reality": {
-      "fetched_supported_links": 12197,
-      "unique_valid_candidates": 8681
+      "fetched_supported_links": 12148,
+      "unique_valid_candidates": 8456
     },
     "morpheus_hysteria2": {
-      "fetched_supported_links": 1952,
-      "unique_valid_candidates": 1939
+      "fetched_supported_links": 1965,
+      "unique_valid_candidates": 1951
     }
   },
   "protocol_counts": {
@@ -35,24 +35,24 @@
   },
   "source_errors": {},
   "candidate_transport_counts": {
-    "ws": 53,
-    "tcp": 1536,
-    "grpc": 911
+    "httpupgrade": 2,
+    "ws": 263,
+    "tcp": 1400,
+    "grpc": 835
   },
   "passed_transport_counts": {
-    "grpc": 18,
-    "tcp": 31,
+    "tcp": 8,
     "ws": 5
   },
-  "nodes_passed_all_app_checks": 54,
+  "nodes_passed_all_app_checks": 13,
   "published_unique_nodes": 4,
   "selection_policy": "up to four nodes; prefer live-tested VLESS HTTPUpgrade endpoints, then fastest passing distinct endpoints",
   "service_pass_counts": {
-    "telegram": 54,
-    "youtube": 54,
-    "social": 54
+    "telegram": 13,
+    "youtube": 13,
+    "social": 13
   },
-  "median_app_probe_ms_from_github_runner": 161,
+  "median_app_probe_ms_from_github_runner": 252,
   "checks": [
     "Telegram",
     "YouTube",
